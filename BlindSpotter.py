@@ -1140,7 +1140,7 @@ if __name__ == "__main__":
 	args = ParseCommandline()
 
 	print("=" * 70)
-	print("BlindSpotter2 version %s" % (VERSION))
+	print("BlindSpotter version %s" % (VERSION))
 	print("=" * 70)
 
 	if args.cpptraj_autodetected:
