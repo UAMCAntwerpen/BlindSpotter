@@ -16,6 +16,7 @@ import numpy as np
 VERSION = "2.0"
 CPPTRAJ = "/usr/local/amber24/bin/cpptraj"  # last-resort fallback if nothing better is found
 KB = 0.001987  # Boltzmann constant, kcal/mol/K
+PMF_SIGNIFICANCE_FACTOR = 2.0  # a cluster's PMF must exceed this many PMF_SE to be considered significant
 
 # Heuristic thresholds for flagging clusters whose cumulant-expansion PMF may be unreliable
 SIGMA_DV_MAX = 6.0       # kcal/mol; 2nd-order cumulant expansion is accurate below roughly this dV spread
@@ -1055,6 +1056,11 @@ def PrintErrorSummary(pmfResult, boot, flagsById, orderedIds, stride, blockSourc
 		majorE = [cid for cid in orderedIds if frac[cid] >= MINOR_CLUSTER_FRACTION and "E" in flagsById[cid]]
 		if majorE:
 			print("  Larger clusters with the E flag: %s." % (", ".join(str(c) for c in majorE)))
+		uClusters = [cid for cid in orderedIds if "U" in flagsById[cid]]
+		if uClusters:
+			print("- U flags on cluster(s) %s: PMF is smaller than %.1fx its bootstrap standard error, "
+				  "so the free-energy estimate is not statistically distinguishable from zero." %
+				  (", ".join(str(c) for c in uClusters), PMF_SIGNIFICANCE_FACTOR))
 
 	# Cumulant-expansion validity (S and C flags)
 	sigmas = [pmfResult["dV_std"][cid] for cid in orderedIds]
@@ -1087,7 +1093,7 @@ def PrintErrorSummary(pmfResult, boot, flagsById, orderedIds, stride, blockSourc
 #
 # Clusters are shown in PMF order and labeled by their cluster ID (as in the table and the
 # output PDB). Error bars span the bootstrap 95% interval, which is generally asymmetric.
-# Flagged clusters (S/C/E) are drawn as open markers with their flag letters alongside.
+# Flagged clusters (S/C/E/U) are drawn as open markers with their flag letters alongside.
 
 def WritePMFPlot(plt, path, orderedIds, pmf, boot, flagsById):
 
@@ -1115,7 +1121,7 @@ def WritePMFPlot(plt, path, orderedIds, pmf, boot, flagsById):
 				label="cluster")
 	if flagged:
 		ax.plot([x[i] for i in flagged], [values[i] for i in flagged], "o", markerfacecolor="white",
-				markeredgecolor="C3", markeredgewidth=1.5, zorder=3, label="flagged cluster (S/C/E)")
+				markeredgecolor="C3", markeredgewidth=1.5, zorder=3, label="flagged cluster (S/C/E/U)")
 		for i in flagged:
 			ax.annotate(flagsById[orderedIds[i]], (x[i], values[i]), textcoords="offset points",
 						xytext=(5, -3), fontsize=7, color="C3")
@@ -1282,6 +1288,8 @@ if __name__ == "__main__":
 			ci = "[%7.3f,%7.3f]" % (boot["ci_low"][cid], boot["ci_high"][cid])
 			if boot["n_empty"][cid] > EMPTY_FRACTION_MAX * boot["n_boot"]:
 				flags += "E"
+			if not math.isnan(boot["se"][cid]) and pmfResult["pmf_c2"][cid] < PMF_SIGNIFICANCE_FACTOR * boot["se"][cid]:
+				flags += "U"
 			errCols = "%8.4f %17s %8.3f" % (boot["se"][cid], ci, boot["p_lowest"][cid])
 		else:
 			errCols = "%8s %17s %8s" % ("-", "-", "-")
@@ -1295,9 +1303,10 @@ if __name__ == "__main__":
 		  "dC3 is the neglected 3rd-order cumulant PMF term (kcal/mol), relative to the lowest-PMF cluster.")
 	print("Flags: S = dV_std > %.1f kcal/mol, C = |dC3| > %.2f kcal/mol "
 		  "%s(2nd-order cumulant expansion may be inaccurate), E = cluster empty in > %.0f%% of resamples "
-		  "(undersampled)." % (SIGMA_DV_MAX, C3_TERM_MAX,
+		  "(undersampled), U = PMF < %.1fx its bootstrap SE (free-energy estimate not statistically "
+		  "significant)." % (SIGMA_DV_MAX, C3_TERM_MAX,
 							"and > 2x its bootstrap SE " if boot is not None else "",
-							100.0 * EMPTY_FRACTION_MAX))
+							100.0 * EMPTY_FRACTION_MAX, PMF_SIGNIFICANCE_FACTOR))
 
 	print("")
 	print("Predicted binding hotspot: cluster %d" % (best))

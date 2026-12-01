@@ -49,9 +49,11 @@ simulations.
   - `C`: the neglected 3rd-order cumulant term, relative to the hotspot cluster, exceeds
     0.5 kcal/mol and is more than twice its bootstrap error.
   - `E`: the cluster is absent from more than 5% of the resamples (undersampled).
+  - `U`: the cluster's PMF is less than twice its bootstrap standard error, i.e. the free-energy
+    estimate is not statistically distinguishable from zero.
 - An error summary is always printed: the time correlation and effective number of independent
   pieces of data, a hotspot-vs-runner-up comparison with a verdict on whether the ranking is
-  robust, the status of the minor clusters, and the `S`/`C` flags.
+  robust, the status of the minor clusters (including any `U` flags), and the `S`/`C` flags.
 
 | Option | Default | Description |
 |--------|---------|-------------|
