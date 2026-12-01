@@ -62,6 +62,39 @@ simulations.
 | `--block-frames` | `0` | block length in processed (post-stride) frames; `0` derives it automatically |
 | `--seed` | none | random seed, for reproducible error estimates |
 
+## Command-line reference
+
+#### Required
+
+| Option | Description |
+|--------|-------------|
+| `-p`, `--parm` | AMBER parameter/topology file |
+| `-t`, `--trajectory` | MD trajectory file (e.g. NetCDF), or a plain-text file listing several trajectory files, one per line (`#`-prefixed lines are comments) - e.g. to combine multiple independent LiGaMD runs into one combined analysis. Must list the same number of files, in the same order, as `--boost` |
+| `-b`, `--boost` | LiGaMD boost potential log file (`gamd.log`), or a plain-text file listing several boost log files (same one-per-line convention as `--trajectory`), paired in order with the files listed under `--trajectory` |
+| `--ligand` | `cpptraj` atom mask selecting the ligand, e.g. `:283` (residue number). A purely-numeric mask token (e.g. `:892`) is always parsed by `cpptraj` as a residue number, never as a residue name, even if the residue's actual name happens to be the string `892` - use the residue's number in that case |
+| `--protein` | `cpptraj` atom mask selecting the protein, e.g. `:1-282` |
+
+#### Optional
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `-v`, `--version` | - | print the script's version and exit |
+| `-o`, `--output` | `hotspots.pdb` | output PDB file with cluster centers (PMF in the B-factor column) and the protein as reference |
+| `--minpoints` | `50` | DBSCAN minimum cluster population, i.e. the minimum number of frames required for a cluster to be considered statistically significant |
+| `--epsilon` | `2.5` | DBSCAN neighborhood radius in Angstrom, i.e. the minimum spatial resolution between clusters |
+| `-T`, `--temperature` | `300.0` | simulation temperature in Kelvin |
+| `--cb-max` | `8.0` | PMF ceiling (kcal/mol) used for undersampled/infinite values |
+| `--dv-columns` | `6,7` | comma-separated 0-based field indices in the boost log that are summed into the total boost potential per frame (the default sums the LiGaMD total-potential and dihedral boost columns for a dual-boost run) |
+| `--stride` | `0` | frame stride applied uniformly to the trajectory, ligand COM extraction, clustering and the boost log (`0` = auto, derived from `--max-cluster-frames`) |
+| `--max-cluster-frames` | `20000` | target number of frames used to auto-derive `--stride` when `--stride` is `0` |
+| `--extra-strip-residues` | none | comma-separated extra residue names to strip beyond the canonical water/ion list |
+| `--pmf-plot` | none | optional PNG file name for a per-cluster PMF plot |
+| `--error` | `block` | `block` for the moving-block bootstrap, `none` to skip error estimation |
+| `--nboot` | `200` | number of bootstrap resamples used for the PMF error estimate |
+| `--block-frames` | `0` | bootstrap block length in processed (post-stride) frames (`0` = auto, derived from block averaging of the per-frame signals) |
+| `--seed` | none | random seed for the bootstrap (default: non-reproducible) |
+| `--cpptraj` | none | path to the `cpptraj` executable (default: auto-detected from `$AMBERHOME`, `$PATH`, or common Amber install locations) |
+
 #### 5. Output
 - A PDB file (`-o/--output`, default `hotspots.pdb`) is written containing one `HETATM` per
   cluster center (ranked by PMF, PMF value in the B-factor column, PMF standard error in the
